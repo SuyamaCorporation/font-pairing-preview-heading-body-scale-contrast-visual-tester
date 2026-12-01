@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>フォントペアリング プレビュー ビジュアルテスター</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    #preview-area { transition: background-color 0.3s, color 0.3s; }
+    #heading-preview, #body-preview, #caption-preview { transition: font-size 0.2s, line-height 0.2s, letter-spacing 0.2s; }
+    @keyframes fade-in { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+    .fade-in { animation: fade-in 0.3s ease; }
+    .status-loading { color: #fbbf24; }
+    .status-ok      { color: #34d399; }
+    .status-error   { color: #f87171; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col items-center py-8 px-4">
+
+  <!-- Header -->
+  <header class="w-full max-w-5xl mb-6">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-purple-700 rounded-xl flex items-center justify-center text-xl">🔤</div>
+      <div>
+        <h1 class="text-2xl font-bold text-purple-400 tracking-tight leading-tight">フォントペアリング テスター</h1>
+        <p class="text-gray-500 text-xs">Google Fonts の書体を組み合わせてリアルタイムプレビュー</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full max-w-5xl grid grid-cols-1 xl:grid-cols-5 gap-6">
+
+    <!-- ===== Left controls (2/5) ===== -->
+    <div class="xl:col-span-2 space-y-5">
+
+      <!-- Font selection -->
+      <section class="bg-gray-900 rounded-2xl p-5 border border-gray-800" aria-label="フォント選択">
+        <h2 class="text-base font-semibold text-gray-200 mb-4">フォント選択</h2>
+
+        <!-- Heading font -->
+        <div class="mb-5">
+          <label for="heading-font-input" class="block text-sm font-semibold text-purple-300 mb-1">見出し用フォント</label>
+          <div class="flex gap-2">
+            <input
+              id="heading-font-input"
+              type="text"
+              placeholder="例: Noto Serif JP"
+              aria-label="見出し用Google Fontsフォント名を入力"
+              class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            />
+            <button id="apply-heading-btn" aria-label="見出しフォントを読み込んで適用" class="bg-purple-700 hover:bg-purple-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shrink-0">適用</button>
+          </div>
+          <p id="heading-font-status" class="text-xs mt-1.5 text-gray-600" aria-live="polite">未設定</p>
+        </div>
+
+        <!-- Body font -->
+        <div class="mb-5">
+          <label for="body-font-input" class="block text-sm font-semibold text-blue-300 mb-1">本文用フォント</label>
+          <div class="flex gap-2">
+            <input
+              id="body-font-input"
+              type="text"
+              placeholder="例: Noto Sans JP"
+              aria-label="本文用Google Fontsフォント名を入力"
+              class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button id="apply-body-btn" aria-label="本文フォントを読み込んで適用" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition shrink-0">適用</button>
+          </div>
+          <p id="body-font-status" class="text-xs mt-1.5 text-gray-600" aria-live="polite">未設定</p>
+        </div>
+
+        <!-- Quick presets -->
+        <div>
+          <p class="text-xs text-gray-500 font-semibold uppercase tracking-widest mb-2">クイックプリセット</p>
+          <div id="preset-list" class="flex flex-wrap gap-2" aria-label="フォントプリセット"></div>
+        </div>
+      </section>
+
+      <!-- Scale sliders -->
+      <section class="bg-gray-900 rounded-2xl p-5 border border-gray-800" aria-label="スケール・行間設定">
+        <h2 class="text-base font-semibold text-gray-200 mb-4">スケール設定</h2>
+        <div class="space-y-5">
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="heading-size-slider" class="text-sm text-gray-400">見出しサイズ</label>
+              <span id="heading-size-val" class="text-purple-300 font-mono text-sm font-bold">36px</span>
+            </div>
+            <input id="heading-size-slider" type="range" min="18" max="80" value="36" aria-label="見出しフォントサイズ（18〜80px）" class="w-full h-2 rounded-full accent-purple-500 cursor-pointer" />
+            <div class="flex justify-between text-xs text-gray-700 mt-0.5"><span>18px</span><span>80px</span></div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="body-size-slider" class="text-sm text-gray-400">本文サイズ</label>
+              <span id="body-size-val" class="text-blue-300 font-mono text-sm font-bold">16px</span>
+            </div>
+            <input id="body-size-slider" type="range" min="10" max="32" value="16" aria-label="本文フォントサイズ（10〜32px）" class="w-full h-2 rounded-full accent-blue-500 cursor-pointer" />
+            <div class="flex justify-between text-xs text-gray-700 mt-0.5"><span>10px</span><span>32px</span></div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="line-height-slider" class="text-sm text-gray-400">行間（本文）</label>
+              <span id="line-height-val" class="text-green-300 font-mono text-sm font-bold">1.6</span>
+            </div>
+            <input id="line-height-slider" type="range" min="10" max="30" value="16" aria-label="行間（1.0〜3.0）" class="w-full h-2 rounded-full accent-green-500 cursor-pointer" />
+            <div class="flex justify-between text-xs text-gray-700 mt-0.5"><span>1.0</span><span>3.0</span></div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <label for="letter-spacing-slider" class="text-sm text-gray-400">字間（本文）</label>
+              <span id="letter-spacing-val" class="text-orange-300 font-mono text-sm font-bold">0em</span>
+            </div>
+            <input id="letter-spacing-slider" type="range" min="-2" max="10" value="0" aria-label="字間（-0.2em〜1.0em）" class="w-full h-2 rounded-full accent-orange-500 cursor-pointer" />
+            <div class="flex justify-between text-xs text-gray-700 mt-0.5"><span>-0.2em</span><span>1.0em</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Background theme -->
+      <section class="bg-gray-900 rounded-2xl p-5 border border-gray-800" aria-label="背景テーマ選択">
+        <h2 class="text-base font-semibold text-gray-200 mb-3">背景テーマ</h2>
+        <div id="theme-btns" class="flex flex-wrap gap-2" role="group" aria-label="背景テーマ"></div>
+      </section>
+
+      <!-- Sample text editor -->
+      <section class="bg-gray-900 rounded-2xl p-5 border border-gray-800" aria-label="サンプルテキスト">
+        <h2 class="text-base font-semibold text-gray-200 mb-3">サンプルテキスト編集</h2>
+        <div class="space-y-3">
+          <div>
+            <label for="heading-text-input" class="text-xs text-purple-400 font-semibold">見出し</label>
+            <input id="heading-text-input" type="text" aria-label="見出しサンプルテキスト" class="w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          </div>
+          <div>
+            <label for="body-text-input" class="text-xs text-blue-400 font-semibold">本文</label>
+            <textarea id="body-text-input" rows="3" aria-label="本文サンプルテキスト" class="w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label for="caption-text-input" class="text-xs text-green-400 font-semibold">キャプション</label>
+            <input id="caption-text-input" type="text" aria-label="キャプションサンプルテキスト" class="w-full mt-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== Right: Preview (3/5) ===== -->
+    <div class="xl:col-span-3">
+      <div class="xl:sticky xl:top-8 space-y-4">
+
+        <!-- Browser chrome mock -->
+        <section class="rounded-2xl border border-gray-700 overflow-hidden" aria-label="フォントプレビュー">
+          <div class="bg-gray-800 px-4 py-2.5 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+            <span class="w-3 h-3 rounded-full bg-yellow-500"></span>
+            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+            <span class="ml-3 text-xs text-gray-500 flex-1">フォントプレビュー</span>
+          </div>
+          <div id="preview-area" class="p-8 min-h-72 bg-white">
+            <h2 id="heading-preview" class="font-bold mb-4 text-gray-900 leading-snug">見出しテキストのサンプル</h2>
+            <p id="body-preview" class="mb-5 text-gray-700">本文テキストのサンプルです。フォントの可読性・字間・行間を確認できます。日本語と英語を混ぜたテキストで確認できます。The quick brown fox jumps over the lazy dog. 1234567890.</p>
+            <p id="caption-preview" class="text-gray-500">キャプション：補足テキスト。画像の説明や注釈に使用します。© 2026 Example</p>
+          </div>
+        </section>
+
+        <!-- Extended preview samples -->
+        <section class="bg-gray-900 rounded-2xl border border-gray-800 p-5" aria-label="追加プレビュー">
+          <h3 class="text-sm font-semibold text-gray-400 mb-3 uppercase tracking-widest">スケール比較</h3>
+          <div id="scale-preview" class="bg-white rounded-xl p-5 space-y-2">
+            <p id="scale-h1" class="text-gray-900 font-bold">見出し H1 — Heading One</p>
+            <p id="scale-h2" class="text-gray-800 font-semibold">見出し H2 — Heading Two</p>
+            <p id="scale-h3" class="text-gray-800 font-medium">見出し H3 — Heading Three</p>
+            <p id="scale-body" class="text-gray-700">本文テキスト — Body text. 読みやすさを確認します。</p>
+            <p id="scale-small" class="text-gray-500">小テキスト・補足 — Small text, caption, footnote.</p>
+          </div>
+        </section>
+
+        <!-- Current pairing info panel -->
+        <section class="bg-gray-900 rounded-2xl p-4 border border-gray-800" aria-label="現在のペアリング情報">
+          <h3 class="text-sm font-semibold text-gray-300 mb-3">現在のペアリング</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-gray-800 rounded-xl p-3">
+              <p class="text-purple-400 text-xs font-semibold mb-1 uppercase tracking-wider">見出し</p>
+              <p id="info-heading-font" class="text-gray-200 text-sm font-mono break-all">-</p>
+              <p id="info-heading-size" class="text-gray-500 text-xs mt-1">36px</p>
+            </div>
+            <div class="bg-gray-800 rounded-xl p-3">
+              <p class="text-blue-400 text-xs font-semibold mb-1 uppercase tracking-wider">本文</p>
+              <p id="info-body-font" class="text-gray-200 text-sm font-mono break-all">-</p>
+              <p id="info-body-size" class="text-gray-500 text-xs mt-1">16px / LH 1.6</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="mt-10 text-center text-xs text-gray-700 w-full max-w-5xl">
+    <p>フォント設定はlocalStorageに保存されます。Google Fonts CDN 経由で書体を読み込みます。</p>
+  </footer>
+
+  <script>
+    const LS_KEY = 'fontpairing_v2';
+
+    // ===== Default state =====
+    let state = {
+      headingFont:   '',
+      bodyFont:      '',
+      headingSize:   36,
+      bodySize:      16,
+      lineHeight:    1.6,
+      letterSpacing: 0,
+      theme:         'light',
+      headingText:   '見出しテキストのサンプル',
+      bodyText:      '本文テキストのサンプルです。フォントの可読性・字間・行間を確認できます。日本語と英語を混ぜたテキストで確認できます。The quick brown fox jumps over the lazy dog. 1234567890.',
+      captionText:   'キャプション：補足テキスト。画像の説明や注釈に使用します。© 2026 Example'
+    };
+
+    // ===== Themes =====
+    const themes = {
+      light:  { bg: '#ffffff', heading: '#111827', body: '#374151', caption: '#6b7280', name: 'ライト' },
+      cream:  { bg: '#fefce8', heading: '#1c1917', body: '#44403c', caption: '#78716c', name: 'クリーム' },
+      dark:   { bg: '#0f172a', heading: '#f1f5f9', body: '#cbd5e1', caption: '#94a3b8', name: 'ダーク' },
+      sepia:  { bg: '#fdf6e3', heading: '#3d2b1f', body: '#5c4033', caption: '#8b6b56', name: 'セピア' },
+      slate:  { bg: '#f8fafc', heading: '#0f172a', body: '#334155', caption: '#64748b', name: 'スレート' },
+    };
+
+    // ===== Presets =====
+    const presets = [
+      { name: 'Noto Classic',    heading: 'Noto Serif JP',     body: 'Noto Sans JP' },
+      { name: 'Modern',          heading: 'Montserrat',         body: 'Open Sans' },
+      { name: 'Elegant',         heading: 'Playfair Display',   body: 'Lato' },
+      { name: 'Tech',            heading: 'Inter',              body: 'Roboto Mono' },
+      { name: 'Warm',            heading: 'Merriweather',       body: 'Source Sans 3' },
+      { name: 'Min JP',          heading: 'M PLUS 1p',          body: 'Kosugi' },
+      { name: 'Display',         heading: 'Josefin Sans',       body: 'Nunito' },
+      { name: 'Classic JP',      heading: 'Shippori Mincho',    body: 'BIZ UDGothic' },
+    ];
+
+    // ===== DOM refs =====
+    const headingFontInput   = document.getElementById('heading-font-input');
+    const bodyFontInput      = document.getElementById('body-font-input');
+    const applyHeadingBtn    = document.getElementById('apply-heading-btn');
+    const applyBodyBtn       = document.getElementById('apply-body-btn');
+    const headingStatus      = document.getElementById('heading-font-status');
+    const bodyStatus         = document.getElementById('body-font-status');
+    const headingSizeSlider  = document.getElementById('heading-size-slider');
+    const bodySizeSlider     = document.getElementById('body-size-slider');
+    const lineHeightSlider   = document.getElementById('line-height-slider');
+    const letterSpacingSlider= document.getElementById('letter-spacing-slider');
+    const headingSizeVal     = document.getElementById('heading-size-val');
+    const bodySizeVal        = document.getElementById('body-size-val');
+    const lineHeightVal      = document.getElementById('line-height-val');
+    const letterSpacingVal   = document.getElementById('letter-spacing-val');
+    const previewArea        = document.getElementById('preview-area');
+    const headingPreview     = document.getElementById('heading-preview');
+    const bodyPreview        = document.getElementById('body-preview');
+    const captionPreview     = document.getElementById('caption-preview');
+    const scaleH1            = document.getElementById('scale-h1');
+    const scaleH2            = document.getElementById('scale-h2');
+    const scaleH3            = document.getElementById('scale-h3');
+    const scaleBody          = document.getElementById('scale-body');
+    const scaleSmall         = document.getElementById('scale-small');
+    const scalePreview       = document.getElementById('scale-preview');
+    const presetList         = document.getElementById('preset-list');
+    const themeBtns          = document.getElementById('theme-btns');
+    const headingTextInput   = document.getElementById('heading-text-input');
+    const bodyTextInput      = document.getElementById('body-text-input');
+    const captionTextInput   = document.getElementById('caption-text-input');
+    const infoHeadingFont    = document.getElementById('info-heading-font');
+    const infoBodyFont       = document.getElementById('info-body-font');
+    const infoHeadingSize    = document.getElementById('info-heading-size');
+    const infoBodySize       = document.getElementById('info-body-size');
+
+    // Loaded font link elements (avoid duplicates)
+    const fontLinks = {};
+
+    // ===== Load a Google Font =====
+    function loadGoogleFont(fontName) {
+      if (!fontName) return Promise.resolve();
+      if (fontLinks[fontName]) return Promise.resolve();
+      return new Promise((resolve) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        const encoded = encodeURIComponent(fontName).replace(/%20/g, '+');
+        link.href = 'https://fonts.googleapis.com/css2?family=' + encoded + ':ital,wght@0,400;0,600;0,700;1,400&display=swap';
+        link.onload  = () => { fontLinks[fontName] = link; resolve(); };
+        link.onerror = () => { resolve(); };
+        document.head.appendChild(link);
+      });
+    }
+
+    // ===== Apply preview =====
+    function applyPreview() {
+      const t = themes[state.theme] || themes.light;
+
+      previewArea.style.backgroundColor = t.bg;
+      headingPreview.style.color  = t.heading;
+      bodyPreview.style.color     = t.body;
+      captionPreview.style.color  = t.caption;
+
+      scalePreview.style.backgroundColor = t.bg;
+      scaleH1.style.color    = t.heading;
+      scaleH2.style.color    = t.heading;
+      scaleH3.style.color    = t.body;
+      scaleBody.style.color  = t.body;
+      scaleSmall.style.color = t.caption;
+
+      const hff = state.headingFont ? '"' + state.headingFont + '", serif' : 'serif';
+      const bff = state.bodyFont    ? '"' + state.bodyFont    + '", sans-serif' : 'sans-serif';
+
+      headingPreview.style.fontFamily = hff;
+      bodyPreview.style.fontFamily    = bff;
+      captionPreview.style.fontFamily = bff;
+      scaleH1.style.fontFamily    = hff;
+      scaleH2.style.fontFamily    = hff;
+      scaleH3.style.fontFamily    = hff;
+      scaleBody.style.fontFamily  = bff;
+      scaleSmall.style.fontFamily = bff;
+
+      headingPreview.style.fontSize = state.headingSize + 'px';
+      bodyPreview.style.fontSize    = state.bodySize + 'px';
+      captionPreview.style.fontSize = Math.max(10, state.bodySize - 4) + 'px';
+
+      bodyPreview.style.lineHeight    = String(state.lineHeight);
+      captionPreview.style.lineHeight = String(state.lineHeight);
+
+      const ls = (state.letterSpacing / 10).toFixed(2) + 'em';
+      bodyPreview.style.letterSpacing    = ls;
+      captionPreview.style.letterSpacing = ls;
+
+      // Scale preview font sizes
+      scaleH1.style.fontSize    = (state.headingSize * 1.0) + 'px';
+      scaleH2.style.fontSize    = (state.headingSize * 0.75) + 'px';
+      scaleH3.style.fontSize    = (state.headingSize * 0.6) + 'px';
+      scaleBody.style.fontSize  = state.bodySize + 'px';
+      scaleSmall.style.fontSize = Math.max(10, state.bodySize - 4) + 'px';
+
+      headingPreview.textContent = state.headingText;
+      bodyPreview.textContent    = state.bodyText;
+      captionPreview.textContent = state.captionText;
+
+      // Info panel
+      infoHeadingFont.textContent = state.headingFont || '(デフォルト serif)';
+      infoBodyFont.textContent    = state.bodyFont    || '(デフォルト sans-serif)';
+      infoHeadingSize.textContent = state.headingSize + 'px';
+      infoBodySize.textContent    = state.bodySize + 'px / LH ' + state.lineHeight + ' / LS ' + (state.letterSpacing / 10).toFixed(2) + 'em';
+    }
+
+    function saveState() {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }
+
+    // ===== Apply heading font =====
+    function applyHeading() {
+      const name = headingFontInput.value.trim();
+      if (!name) return;
+      headingStatus.textContent = '読み込み中…';
+      headingStatus.className = 'text-xs mt-1.5 status-loading';
+      loadGoogleFont(name).then(() => {
+        state.headingFont = name;
+        headingStatus.textContent = '✓ 適用: ' + name;
+        headingStatus.className = 'text-xs mt-1.5 status-ok';
+        saveState(); applyPreview();
+      }).catch(() => {
+        headingStatus.textContent = '✗ 読み込み失敗';
+        headingStatus.className = 'text-xs mt-1.5 status-error';
+      });
+    }
+
+    // ===== Apply body font =====
+    function applyBody() {
+      const name = bodyFontInput.value.trim();
+      if (!name) return;
+      bodyStatus.textContent = '読み込み中…';
+      bodyStatus.className = 'text-xs mt-1.5 status-loading';
+      loadGoogleFont(name).then(() => {
+        state.bodyFont = name;
+        bodyStatus.textContent = '✓ 適用: ' + name;
+        bodyStatus.className = 'text-xs mt-1.5 status-ok';
+        saveState(); applyPreview();
+      }).catch(() => {
+        bodyStatus.textContent = '✗ 読み込み失敗';
+        bodyStatus.className = 'text-xs mt-1.5 status-error';
+      });
+    }
+
+    // ===== Build presets =====
+    presets.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'bg-gray-800 hover:bg-purple-900 border border-gray-700 hover:border-purple-500 text-gray-300 hover:text-white text-xs px-3 py-1.5 rounded-lg transition';
+      btn.textContent = p.name;
+      btn.setAttribute('aria-label', 'プリセット ' + p.name + ': 見出し ' + p.heading + ' / 本文 ' + p.body);
+      btn.addEventListener('click', () => {
+        headingFontInput.value = p.heading;
+        bodyFontInput.value    = p.body;
+        applyHeading();
+        applyBody();
+      });
+      presetList.appendChild(btn);
+    });
+
+    // ===== Build theme buttons =====
+    Object.entries(themes).forEach(([key, t]) => {
+      const btn = document.createElement('button');
+      btn.className = 'px-3 py-2 rounded-lg text-sm font-medium transition border';
+      btn.textContent = t.name;
+      btn.dataset.theme = key;
+      btn.setAttribute('aria-label', '背景テーマ: ' + t.name);
+      btn.addEventListener('click', () => {
+        state.theme = key;
+        saveState(); applyPreview(); updateThemeBtns();
+      });
+      themeBtns.appendChild(btn);
+    });
+
+    function updateThemeBtns() {
+      themeBtns.querySelectorAll('button').forEach(btn => {
+        const active = btn.dataset.theme === state.theme;
+        btn.className = active
+          ? 'px-3 py-2 rounded-lg text-sm font-medium transition border bg-purple-700 border-purple-500 text-white'
+          : 'px-3 py-2 rounded-lg text-sm font-medium transition border bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 hover:text-white';
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    // ===== Slider events =====
+    headingSizeSlider.addEventListener('input', () => {
+      state.headingSize = parseInt(headingSizeSlider.value);
+      headingSizeVal.textContent = state.headingSize + 'px';
+      saveState(); applyPreview();
+    });
+    bodySizeSlider.addEventListener('input', () => {
+      state.bodySize = parseInt(bodySizeSlider.value);
+      bodySizeVal.textContent = state.bodySize + 'px';
+      saveState(); applyPreview();
+    });
+    lineHeightSlider.addEventListener('input', () => {
+      state.lineHeight = parseFloat((parseInt(lineHeightSlider.value) / 10).toFixed(1));
+      lineHeightVal.textContent = state.lineHeight;
+      saveState(); applyPreview();
+    });
+    letterSpacingSlider.addEventListener('input', () => {
+      state.letterSpacing = parseInt(letterSpacingSlider.value);
+      const em = (state.letterSpacing / 10).toFixed(2);
+      letterSpacingVal.textContent = em + 'em';
+      saveState(); applyPreview();
+    });
+
+    applyHeadingBtn.addEventListener('click', applyHeading);
+    applyBodyBtn.addEventListener('click', applyBody);
+    headingFontInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyHeading(); });
+    bodyFontInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyBody(); });
+
+    headingTextInput.addEventListener('input', () => { state.headingText = headingTextInput.value; saveState(); applyPreview(); });
+    bodyTextInput.addEventListener('input',    () => { state.bodyText    = bodyTextInput.value;    saveState(); applyPreview(); });
+    captionTextInput.addEventListener('input', () => { state.captionText = captionTextInput.value; saveState(); applyPreview(); });
+
+    // ===== Init =====
+    function init() {
+      const saved = localStorage.getItem(LS_KEY);
+      if (saved) {
+        try { state = Object.assign(state, JSON.parse(saved)); } catch(e) {}
+      }
+      headingFontInput.value     = state.headingFont;
+      bodyFontInput.value        = state.bodyFont;
+      headingSizeSlider.value    = state.headingSize;
+      bodySizeSlider.value       = state.bodySize;
+      lineHeightSlider.value     = Math.round(state.lineHeight * 10);
+      letterSpacingSlider.value  = state.letterSpacing;
+      headingSizeVal.textContent = state.headingSize + 'px';
+      bodySizeVal.textContent    = state.bodySize + 'px';
+      lineHeightVal.textContent  = state.lineHeight;
+      letterSpacingVal.textContent = (state.letterSpacing / 10).toFixed(2) + 'em';
+      headingTextInput.value     = state.headingText;
+      bodyTextInput.value        = state.bodyText;
+      captionTextInput.value     = state.captionText;
+      updateThemeBtns();
+
+      const fonts = [state.headingFont, state.bodyFont].filter(Boolean);
+      Promise.all(fonts.map(loadGoogleFont)).then(() => {
+        if (state.headingFont) { headingStatus.textContent = '✓ ' + state.headingFont; headingStatus.className = 'text-xs mt-1.5 status-ok'; }
+        if (state.bodyFont)    { bodyStatus.textContent    = '✓ ' + state.bodyFont;    bodyStatus.className    = 'text-xs mt-1.5 status-ok'; }
+        applyPreview();
+      });
+    }
+
+    init();
+
+    // ===== Export CSS snippet =====
+    function exportCSS() {
+      const hff = state.headingFont ? '"' + state.headingFont + '", serif' : 'serif';
+      const bff = state.bodyFont    ? '"' + state.bodyFont    + '", sans-serif' : 'sans-serif';
+      const ls  = (state.letterSpacing / 10).toFixed(2) + 'em';
+      const css = [
+        '/* Font Pairing Export */',
+        'h1, h2, h3 {',
+        '  font-family: ' + hff + ';',
+        '  font-size: ' + state.headingSize + 'px;',
+        '  line-height: 1.2;',
+        '}',
+        'p, body {',
+        '  font-family: ' + bff + ';',
+        '  font-size: ' + state.bodySize + 'px;',
+        '  line-height: ' + state.lineHeight + ';',
+        '  letter-spacing: ' + ls + ';',
+        '}',
+        'small, caption {',
+        '  font-family: ' + bff + ';',
+        '  font-size: ' + Math.max(10, state.bodySize - 4) + 'px;',
+        '}'
+      ].join('\n');
+      return css;
+    }
+
+    // Add export button to the info panel
+    (function addExportBtn() {
+      const infoPanel = document.querySelector('[aria-label="現在のペアリング情報"]');
+      if (!infoPanel) return;
+      const exportBtn = document.createElement('button');
+      exportBtn.className = 'mt-3 w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs px-3 py-2 rounded-xl transition font-semibold';
+      exportBtn.textContent = '📋 CSS スニペットをコピー';
+      exportBtn.setAttribute('aria-label', 'CSSスニペットをクリップボードにコピー');
+      exportBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(exportCSS()).then(() => {
+          exportBtn.textContent = '✓ コピーしました';
+          setTimeout(() => { exportBtn.textContent = '📋 CSS スニペットをコピー'; }, 2000);
+        }).catch(() => {});
+      });
+      infoPanel.appendChild(exportBtn);
+    })();
+
+    // Add Google Fonts link helper
+    (function addFontLinkHelper() {
+      const infoPanel = document.querySelector('[aria-label="現在のペアリング情報"]');
+      if (!infoPanel) return;
+      const linkBtn = document.createElement('button');
+      linkBtn.className = 'mt-2 w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs px-3 py-2 rounded-xl transition font-semibold';
+      linkBtn.textContent = '🔗 Google Fonts link タグをコピー';
+      linkBtn.setAttribute('aria-label', 'Google FontsのHTMLリンクタグをコピー');
+      linkBtn.addEventListener('click', () => {
+        const fonts = [state.headingFont, state.bodyFont].filter(Boolean);
+        if (fonts.length === 0) {
+          linkBtn.textContent = '⚠ フォント未設定';
+          setTimeout(() => { linkBtn.textContent = '🔗 Google Fonts link タグをコピー'; }, 2000);
+          return;
+        }
+        const families = fonts.map(f => encodeURIComponent(f).replace(/%20/g, '+')).join('&family=');
+        const link = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + families + ':wght@400;600;700&display=swap">';
+        navigator.clipboard.writeText(link).then(() => {
+          linkBtn.textContent = '✓ コピーしました';
+          setTimeout(() => { linkBtn.textContent = '🔗 Google Fonts link タグをコピー'; }, 2000);
+        }).catch(() => {});
+      });
+      infoPanel.appendChild(linkBtn);
+    })();
+  </script>
+</body>
+</html>
